@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NeDa - Calcola il tuo Risparmio</title>
+    <meta name="theme-color" content="#ffffff">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root { --primary-dark: #064e3b; --secondary-dark: #1e3a8a; --accent: #10B981; --dark: #0f172a; --gray: #64748b; --light: #f8fafc; --white: #ffffff; --shadow-lg: 0 25px 50px -12px rgba(0,0,0,0.15);}
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent;}
+        body { font-family: 'Inter', sans-serif; background-color: var(--light); color: var(--dark); display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; width: 100%; }
+
+        #toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; width: 90%; max-width: 400px;}
+        .toast { background: var(--dark); color: white; padding: 15px 25px; border-radius: 15px; font-weight: 600; font-size: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); opacity: 0; transform: translateY(-20px); transition: 0.4s; display: flex; align-items: center; gap: 10px; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+
+        header { background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(20px); padding: 15px 0; border-bottom: 1px solid rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 1000; }
+        .header-content { display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-size: 28px; font-weight: 900; letter-spacing: -2px; display: flex; align-items: center; text-decoration: none; }
+        .logo .ne { color: var(--primary-dark); } .logo .da { color: var(--secondary-dark); } .logo .dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; margin-left: 3px; }
+        
+        .nav-menu { display: flex; gap: 30px; justify-content: center; padding-top: 15px; margin-top: 10px; border-top: 1px solid #f1f5f9; }
+        .nav-link { color: var(--gray); font-weight: 800; font-size: 13px; text-transform: uppercase; cursor: pointer; text-decoration: none; transition: 0.3s; display: flex; align-items: center; gap: 8px; }
+        .nav-link:hover, .nav-link.active { color: var(--secondary-dark); }
+        .nav-link i { display: none; }
+
+        .btn-header-login { background: var(--secondary-dark); color: white; padding: 10px 20px; border-radius: 12px; font-weight: 800; border: none; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 8px;}
+
+        .risparmio-section { flex-grow: 1; padding: 60px 0; text-align: center; }
+        .auth-input { width: 100%; padding: 16px 20px; border: 1px solid #e2e8f0; border-radius: 15px; margin-bottom: 15px; font-size: 16px; outline: none; background: #f8fafc; font-family: inherit; -webkit-appearance: none;}
+        
+        .risp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; max-width: 1000px; margin: 0 auto; text-align: left; }
+        .risp-card { border-radius: 30px; padding: 40px; position: relative; overflow: hidden; }
+        .risp-card.bad { background: white; border: 1px solid #e2e8f0; box-shadow: 0 10px 30px rgba(0,0,0,0.05);}
+        .risp-card.good { background: var(--primary-dark); color: white; box-shadow: 0 20px 40px rgba(6,78,59,0.2); border: 1px solid var(--accent); }
+        .risp-row { margin-bottom: 25px; }
+        .risp-label { font-size: 12px; font-weight: 800; letter-spacing: 1px; opacity: 0.8; margin-bottom: 5px; }
+        .risp-val.red { font-size: 28px; font-weight: 900; color: #ef4444; }
+        .risp-val.green { font-size: 28px; font-weight: 900; color: white; }
+        .risp-tot { margin-top: 30px; padding-top: 25px; border-top: 1px solid rgba(0,0,0,0.1); }
+        .risp-card.good .risp-tot { border-top: 1px solid rgba(255,255,255,0.2); }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.85); backdrop-filter: blur(5px); display: none; justify-content: center; align-items: center; z-index: 2000; padding: 20px;}
+        .modal-content { background: white; border-radius: 30px; width: 100%; max-width: 500px; padding: 40px; position: relative; text-align: left; color: var(--dark);}
+        .close-btn { position: absolute; top: 15px; right: 15px; background: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; cursor: pointer; z-index: 100; box-shadow: 0 4px 10px rgba(0,0,0,0.1); font-size: 18px; color: var(--dark);}
+        .btn-full { width: 100%; background: var(--secondary-dark); color: white; padding: 18px; border-radius: 15px; font-weight: 800; border: none; cursor: pointer; transition: 0.3s; font-size: 15px; display: flex; justify-content: center; align-items: center; gap: 10px; }
+
+        footer { background: var(--dark); color: #94a3b8; padding: 40px 0; text-align: center; margin-top: auto; }
+
+        @media (max-width: 768px) {
+            .nav-menu { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(255,255,255,0.98); backdrop-filter: blur(20px); border-top: 1px solid #e2e8f0; padding: 12px 10px calc(12px + env(safe-area-inset-bottom)); margin: 0; z-index: 1000; display: flex; justify-content: space-around; box-shadow: 0 -5px 20px rgba(0,0,0,0.05); }
+            .nav-link { flex-direction: column; font-size: 10px; color: var(--gray); text-transform: none; gap: 4px; padding: 5px; }
+            .nav-link i { display: block; font-size: 22px; margin-bottom: 2px;}
+            .nav-link.active, .nav-link:hover { color: var(--primary-dark); }
+            .hide-mobile { display: none; }
+            .modal-overlay { align-items: flex-end; padding: 0; }
+            .modal-content { border-radius: 30px 30px 0 0; margin-top: auto; max-height: 90vh; padding: 30px 20px;}
+            footer { padding-bottom: 100px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast-container"></div>
+
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <a href="index.html" class="logo"><span class="ne">Ne</span><span class="da">Da</span><div class="dot"></div></a>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span id="user-email" style="font-size: 12px; font-weight: 700; color: var(--gray); display: none;"></span>
+                    <button id="btn-login-open" class="btn-header-login"><i class="fas fa-user"></i> <span class="hide-mobile">Accedi</span></button>
+                    <button id="btn-logout" style="color: #ef4444; font-weight: 800; display: none; border: none; background: none; cursor: pointer; font-size: 14px;"><i class="fas fa-sign-out-alt"></i></button>
+                </div>
+            </div>
+            <div class="nav-menu">
+                <a href="index.html" class="nav-link"><i class="fas fa-search"></i><span>Cerca</span></a>
+                <a href="risparmio.html" class="nav-link active"><i class="fas fa-piggy-bank"></i><span>Risparmia</span></a>
+                <a href="valuta.html" class="nav-link"><i class="fas fa-robot"></i><span>Valuta</span></a>
+                <a href="vendi.html" class="nav-link"><i class="fas fa-plus-circle"></i><span>Vendi</span></a>
+            </div>
+        </div>
+    </header>
+
+    <section class="risparmio-section">
+        <div class="container">
+            <h1 style="font-size: clamp(30px, 6vw, 50px); font-weight: 900; line-height: 1.1; margin-bottom: 15px;">I numeri non mentono.<br><span style="color: var(--accent);">Calcola il tuo risparmio.</span></h1>
+            <p style="color: var(--gray); font-size: 16px; margin-bottom: 40px; padding: 0 15px;">Scopri quanto regali alle agenzie tradizionali (stima media 3% + IVA).</p>
+            
+            <div style="max-width: 450px; margin: 0 auto 40px; background: white; padding: 20px; border-radius: 25px; border: 1px solid #e2e8f0; box-shadow: 0 10px 20px rgba(0,0,0,0.05);">
+                <label style="font-weight: 800; font-size: 11px; color: var(--gray); display: block; margin-bottom: 10px;">INSERISCI IL PREZZO DELLA CASA (€)</label>
+                <input type="number" id="calc-prezzo-risp" class="auth-input" value="250000" oninput="calcolaRisparmio()" style="font-size: 28px; font-weight: 900; text-align: center; color: var(--secondary-dark); margin: 0; border: none; background: #f8fafc; padding: 15px;">
+            </div>
+
+            <div class="risp-grid">
+                <div class="risp-card bad">
+                    <h3 style="font-size: 22px; color: var(--gray); margin-bottom: 25px;"><i class="fas fa-store-alt"></i> Agenzia Tradizionale</h3>
+                    <div class="risp-row"><div class="risp-label">COSTO CHI COMPRA</div><div id="costo-compra-ag" class="risp-val red">€ 9.150</div></div>
+                    <div class="risp-row"><div class="risp-label">COSTO CHI VENDE</div><div id="costo-vende-ag" class="risp-val red">€ 9.150</div></div>
+                    <div class="risp-tot"><div class="risp-label">SOLDI SPRECATI</div><div id="costo-tot-ag" style="font-size: 35px; font-weight: 900; color: var(--dark);">€ 18.300</div></div>
+                </div>
+
+                <div class="risp-card good">
+                    <h3 style="font-size: 24px; margin-bottom: 25px; color: var(--accent);"><i class="fas fa-bolt"></i> NeDa</h3>
+                    <div class="risp-row"><div class="risp-label" style="color: #a7f3d0;">COSTO CHI COMPRA</div><div class="risp-val green">€ 0</div></div>
+                    <div class="risp-row"><div class="risp-label" style="color: #a7f3d0;">COSTO CHI VENDE</div><div class="risp-val green">€ 0</div></div>
+                    <div class="risp-tot"><div class="risp-label" style="color: #a7f3d0;">IL TUO RISPARMIO</div><div id="risparmio-tot-neda" style="font-size: 40px; font-weight: 900; color: var(--accent);">€ 18.300</div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer><div class="container">&copy; 2026 NeDa S.r.l. - Tutti i diritti riservati.</div></footer>
+
+    <div id="auth-modal" class="modal-overlay" onclick="if(event.target === this) this.style.display='none'">
+        <div class="modal-content" style="text-align: center;">
+            <div class="close-btn" onclick="document.getElementById('auth-modal').style.display='none'"><i class="fas fa-times"></i></div>
+            <h2 style="font-size: 26px; font-weight: 900; margin-bottom: 20px;">Bentornato</h2>
+            <input type="email" id="auth-email" placeholder="Indirizzo Email" class="auth-input">
+            <input type="password" id="auth-password" placeholder="Password" class="auth-input">
+            <button id="btn-login" class="btn-full" style="margin-bottom: 15px;">ACCEDI ORA</button>
+            <button id="btn-reg" style="background:none; border:none; color:var(--secondary-dark); font-weight:800; cursor:pointer;">Registrati gratis</button>
+        </div>
+    </div>
+
+    <script>
+        function showToast(msg, type = 'success') {
+            const c = document.getElementById('toast-container'); const t = document.createElement('div');
+            const i = type === 'success' ? '<i class="fas fa-check-circle" style="color:var(--accent);"></i>' : '<i class="fas fa-exclamation-circle" style="color:#ef4444;"></i>';
+            t.className = 'toast'; t.innerHTML = `${i} <span>${msg}</span>`;
+            c.appendChild(t); setTimeout(() => t.classList.add('show'), 10);
+            setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 3000);
+        }
+
+        // 🚨 CHIAVI SUPABASE 🚨
+        const supabaseUrl = 'https://cdexcaczvradqypidpnv.supabase.co';
+        const supabaseKey = 'sb_publishable_39pAQH7nZwLq1BwvpLnW8g_Di5vE-wn';
+        const { createClient } = supabase;
+        const supabaseClient = createClient(supabaseUrl, supabaseKey);
+
+        async function checkUser() {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            const log = !!session;
+            document.getElementById('btn-login-open').style.display = log ? 'none' : 'flex';
+            document.getElementById('btn-logout').style.display = log ? 'block' : 'none';
+        }
+        document.getElementById('btn-login-open').onclick = () => document.getElementById('auth-modal').style.display = 'flex';
+        document.getElementById('btn-login').onclick = async () => {
+            const { error } = await supabaseClient.auth.signInWithPassword({ email: document.getElementById('auth-email').value, password: document.getElementById('auth-password').value });
+            if(error) showToast("Credenziali errate", 'error'); else { document.getElementById('auth-modal').style.display='none'; showToast("Accesso effettuato!"); checkUser(); }
+        };
+        document.getElementById('btn-reg').onclick = async () => {
+            const { error } = await supabaseClient.auth.signUp({ email: document.getElementById('auth-email').value, password: document.getElementById('auth-password').value });
+            if(error) showToast(error.message, 'error'); else showToast("Account creato! Accedi.");
+        };
+        document.getElementById('btn-logout').onclick = async () => { await supabaseClient.auth.signOut(); checkUser(); showToast("Logout effettuato."); };
+        checkUser();
+
+        function calcolaRisparmio() {
+            const p = parseInt(document.getElementById('calc-prezzo-risp').value) || 0;
+            const agenziaSingola = (p * 0.03) * 1.22; 
+            const totale = agenziaSingola * 2;
+            const fmt = new Intl.NumberFormat('it-IT');
+            document.getElementById('costo-compra-ag').innerText = `€ ${fmt.format(Math.round(agenziaSingola))}`;
+            document.getElementById('costo-vende-ag').innerText = `€ ${fmt.format(Math.round(agenziaSingola))}`;
+            document.getElementById('costo-tot-ag').innerText = `€ ${fmt.format(Math.round(totale))}`;
+            document.getElementById('risparmio-tot-neda').innerText = `€ ${fmt.format(Math.round(totale))}`;
+        }
+    </script>
+</body>
+</html>

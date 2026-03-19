@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NeDa - Valutazione AI per Provincia</title>
+    <meta name="theme-color" content="#ffffff">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root { --primary-dark: #064e3b; --secondary-dark: #1e3a8a; --accent: #10B981; --dark: #0f172a; --gray: #64748b; --light: #f8fafc; --white: #ffffff; --shadow-lg: 0 25px 50px -12px rgba(0,0,0,0.15);}
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent;}
+        body { font-family: 'Inter', sans-serif; background-color: var(--dark); color: white; display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; width: 100%; }
+
+        #toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; width: 90%; max-width: 400px;}
+        .toast { background: var(--dark); color: white; padding: 15px 25px; border-radius: 15px; font-weight: 600; font-size: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); opacity: 0; transform: translateY(-20px); transition: 0.4s; display: flex; align-items: center; gap: 10px; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+
+        header { background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(20px); padding: 15px 0; border-bottom: 1px solid rgba(255,255,255,0.1); position: sticky; top: 0; z-index: 1000; color: var(--dark);}
+        .header-content { display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-size: 28px; font-weight: 900; letter-spacing: -2px; display: flex; align-items: center; text-decoration: none; }
+        .logo .ne { color: var(--primary-dark); } .logo .da { color: var(--secondary-dark); } .logo .dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; margin-left: 3px; }
+        
+        .nav-menu { display: flex; gap: 30px; justify-content: center; padding-top: 15px; margin-top: 10px; border-top: 1px solid #f1f5f9; }
+        .nav-link { color: var(--gray); font-weight: 800; font-size: 13px; text-transform: uppercase; cursor: pointer; text-decoration: none; transition: 0.3s; display: flex; align-items: center; gap: 8px; }
+        .nav-link:hover, .nav-link.active { color: var(--secondary-dark); }
+        .nav-link i { display: none; }
+
+        .btn-header-login { background: var(--secondary-dark); color: white; padding: 10px 20px; border-radius: 12px; font-weight: 800; border: none; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 8px;}
+
+        .valutatore-hero { flex-grow: 1; display: flex; align-items: center; justify-content: center; padding: 80px 0; text-align: center; }
+        .val-input-group { display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; margin-top: 40px; }
+        .val-input { flex: 1; min-width: 250px; max-width: 400px; padding: 20px 25px; border-radius: 20px; border: none; font-size: 16px; font-weight: 600; outline: none; font-family: inherit; color: var(--dark); background: white;}
+        optgroup { font-weight: 900; color: var(--primary-dark); }
+        .btn-val { background: var(--accent); color: white; padding: 20px 50px; border-radius: 20px; font-weight: 900; border: none; cursor: pointer; font-size: 18px; margin-top: 20px; transition: 0.3s; width: 100%; max-width: 300px; }
+        
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.85); backdrop-filter: blur(5px); display: none; justify-content: center; align-items: center; z-index: 2000; padding: 20px;}
+        .modal-content { background: white; border-radius: 30px; width: 100%; max-width: 500px; padding: 40px; position: relative; text-align: left; color: var(--dark);}
+        .close-btn { position: absolute; top: 15px; right: 15px; background: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; cursor: pointer; z-index: 100; box-shadow: 0 4px 10px rgba(0,0,0,0.1); font-size: 18px; color: var(--dark);}
+        .auth-input { width: 100%; padding: 16px 20px; border: 1px solid #e2e8f0; border-radius: 15px; margin-bottom: 15px; font-size: 16px; outline: none; background: #f8fafc; font-family: inherit; -webkit-appearance: none;}
+        .btn-full { width: 100%; background: var(--secondary-dark); color: white; padding: 18px; border-radius: 15px; font-weight: 800; border: none; cursor: pointer; transition: 0.3s; font-size: 15px; display: flex; justify-content: center; align-items: center; gap: 10px; }
+
+        footer { background: var(--dark); color: #94a3b8; padding: 40px 0; text-align: center; margin-top: auto; border-top: 1px solid rgba(255,255,255,0.1); }
+
+        @media (max-width: 768px) {
+            .nav-menu { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(255,255,255,0.98); backdrop-filter: blur(20px); border-top: 1px solid #e2e8f0; padding: 12px 10px calc(12px + env(safe-area-inset-bottom)); margin: 0; z-index: 1000; display: flex; justify-content: space-around; box-shadow: 0 -5px 20px rgba(0,0,0,0.05); }
+            .nav-link { flex-direction: column; font-size: 10px; color: var(--gray); text-transform: none; gap: 4px; padding: 5px; }
+            .nav-link i { display: block; font-size: 22px; margin-bottom: 2px;}
+            .nav-link.active, .nav-link:hover { color: var(--primary-dark); }
+            .hide-mobile { display: none; }
+            .modal-overlay { align-items: flex-end; padding: 0; }
+            .modal-content { border-radius: 30px 30px 0 0; margin-top: auto; max-height: 90vh; padding: 30px 20px;}
+            footer { padding-bottom: 100px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast-container"></div>
+
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <a href="index.html" class="logo"><span class="ne">Ne</span><span class="da">Da</span><div class="dot"></div></a>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span id="user-email" style="font-size: 12px; font-weight: 700; color: var(--gray); display: none;"></span>
+                    <button id="btn-login-open" class="btn-header-login"><i class="fas fa-user"></i> <span class="hide-mobile">Accedi</span></button>
+                    <button id="btn-logout" style="color: #ef4444; font-weight: 800; display: none; border: none; background: none; cursor: pointer; font-size: 14px;"><i class="fas fa-sign-out-alt"></i></button>
+                </div>
+            </div>
+            <div class="nav-menu">
+                <a href="index.html" class="nav-link"><i class="fas fa-search"></i><span>Cerca</span></a>
+                <a href="risparmio.html" class="nav-link"><i class="fas fa-piggy-bank"></i><span>Risparmia</span></a>
+                <a href="valuta.html" class="nav-link active"><i class="fas fa-robot"></i><span>Valuta</span></a>
+                <a href="vendi.html" class="nav-link"><i class="fas fa-plus-circle"></i><span>Vendi</span></a>
+            </div>
+        </div>
+    </header>
+
+    <section class="valutatore-hero">
+        <div class="container">
+            <h1 style="font-size: clamp(35px, 6vw, 60px); font-weight: 900; line-height: 1.1;">Scopri il reale valore <br><span style="color: var(--accent);">della tua casa.</span></h1>
+            <p style="color: #94a3b8; font-size: 18px; margin-top: 15px; max-width: 650px; margin-inline: auto;">L'algoritmo NeDa analizza i dati dell'Agenzia delle Entrate divisi per macro-aree per garantirti la massima precisione.</p>
+            
+            <div class="val-input-group">
+                <select id="val-provincia" class="val-input">
+                    <option value="" disabled selected>Seleziona la tua Provincia...</option>
+                    <optgroup label="📍 Lombardia"><option value="5200">Milano</option><option value="2300">Monza e Brianza</option><option value="2100">Bergamo</option><option value="2200">Brescia</option><option value="2400">Como</option></optgroup>
+                    <optgroup label="📍 Lazio"><option value="3600">Roma</option><option value="1800">Latina</option><option value="1700">Frosinone</option></optgroup>
+                    <optgroup label="📍 Campania"><option value="2600">Napoli</option><option value="2200">Salerno</option><option value="1800">Caserta</option></optgroup>
+                    <optgroup label="📍 Emilia-Romagna"><option value="3500">Bologna</option><option value="2400">Parma</option><option value="2300">Modena</option><option value="2700">Rimini</option></optgroup>
+                    <optgroup label="📍 Toscana"><option value="4000">Firenze</option><option value="2800">Siena</option><option value="2500">Pisa</option><option value="2300">Lucca</option></optgroup>
+                    <optgroup label="📍 Veneto"><option value="3200">Venezia</option><option value="2200">Verona</option><option value="2300">Padova</option><option value="2100">Vicenza</option></optgroup>
+                    <optgroup label="📍 Piemonte"><option value="2800">Torino</option><option value="1600">Novara</option><option value="1500">Cuneo</option></optgroup>
+                    <optgroup label="📍 Sud e Isole"><option value="2400">Bari</option><option value="1700">Lecce</option><option value="2000">Palermo</option><option value="1600">Catania</option><option value="2200">Cagliari</option></optgroup>
+                    <optgroup label="🌍 Altre Zone"><option value="2000">Altra Provincia (Nord Italia)</option><option value="1800">Altra Provincia (Centro Italia)</option><option value="1400">Altra Provincia (Sud e Isole)</option></optgroup>
+                </select>
+                <input type="number" id="val-mq" class="val-input" placeholder="Superficie in MQ (es. 90)">
+            </div>
+            
+            <button class="btn-val" id="btn-valuta" onclick="calcolaValSmart()"><i class="fas fa-robot"></i> AVVIA L'ALGORITMO</button>
+            
+            <div id="risultato-val" style="display:none; margin-top:40px; padding:40px; background:rgba(255,255,255,0.05); border-radius:30px; border:1px solid rgba(255,255,255,0.1); max-width:600px; margin-inline:auto;">
+                <div style="font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); margin-bottom: 10px;">Analisi OMI Completata</div>
+                <h3 id="val-prezzo" style="font-size: 55px; font-weight: 900; margin: 0; line-height: 1;"></h3>
+                <p id="val-desc" style="font-size: 16px; opacity: 0.8; margin-top: 15px; color: #cbd5e1;"></p>
+                <button class="btn-val" style="background: white; color: var(--dark); margin-top: 30px; border-radius: 15px; font-size: 16px; max-width:100%;" onclick="window.location.href='vendi.html'">VENDI ORA SU NEDA</button>
+            </div>
+        </div>
+    </section>
+
+    <footer><div class="container">&copy; 2026 NeDa S.r.l. - Tutti i diritti riservati.</div></footer>
+
+    <div id="auth-modal" class="modal-overlay" onclick="if(event.target === this) this.style.display='none'">
+        <div class="modal-content" style="text-align: center;">
+            <div class="close-btn" onclick="document.getElementById('auth-modal').style.display='none'"><i class="fas fa-times"></i></div>
+            <h2 style="font-size: 26px; font-weight: 900; margin-bottom: 20px;">Bentornato</h2>
+            <input type="email" id="auth-email" placeholder="Indirizzo Email" class="auth-input">
+            <input type="password" id="auth-password" placeholder="Password" class="auth-input">
+            <button id="btn-login" class="btn-full" style="margin-bottom: 15px;">ACCEDI ORA</button>
+            <button id="btn-reg" style="background:none; border:none; color:var(--secondary-dark); font-weight:800; cursor:pointer;">Registrati gratis</button>
+        </div>
+    </div>
+
+    <script>
+        function showToast(msg, type = 'success') {
+            const c = document.getElementById('toast-container'); const t = document.createElement('div');
+            const i = type === 'success' ? '<i class="fas fa-check-circle" style="color:var(--accent);"></i>' : '<i class="fas fa-exclamation-circle" style="color:#ef4444;"></i>';
+            t.className = 'toast'; t.innerHTML = `${i} <span>${msg}</span>`;
+            c.appendChild(t); setTimeout(() => t.classList.add('show'), 10);
+            setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 3000);
+        }
+
+        // 🚨 CHIAVI SUPABASE 🚨
+        const supabaseUrl = 'https://cdexcaczvradqypidpnv.supabase.co';
+        const supabaseKey = 'sb_publishable_39pAQH7nZwLq1BwvpLnW8g_Di5vE-wn';
+        const { createClient } = supabase;
+        const supabaseClient = createClient(supabaseUrl, supabaseKey);
+
+        async function checkUser() {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            const log = !!session;
+            document.getElementById('btn-login-open').style.display = log ? 'none' : 'flex';
+            document.getElementById('btn-logout').style.display = log ? 'block' : 'none';
+        }
+        document.getElementById('btn-login-open').onclick = () => document.getElementById('auth-modal').style.display = 'flex';
+        document.getElementById('btn-login').onclick = async () => {
+            const { error } = await supabaseClient.auth.signInWithPassword({ email: document.getElementById('auth-email').value, password: document.getElementById('auth-password').value });
+            if(error) showToast("Credenziali errate", 'error'); else { document.getElementById('auth-modal').style.display='none'; showToast("Accesso effettuato!"); checkUser(); }
+        };
+        document.getElementById('btn-reg').onclick = async () => {
+            const { error } = await supabaseClient.auth.signUp({ email: document.getElementById('auth-email').value, password: document.getElementById('auth-password').value });
+            if(error) showToast(error.message, 'error'); else showToast("Account creato! Accedi.");
+        };
+        document.getElementById('btn-logout').onclick = async () => { await supabaseClient.auth.signOut(); checkUser(); showToast("Logout effettuato."); };
+        checkUser();
+
+        function calcolaValSmart() {
+            const sel = document.getElementById('val-provincia');
+            if(!sel.value || !document.getElementById('val-mq').value) return showToast('Seleziona Provincia e MQ.', 'error');
+            const baseP = parseInt(sel.value); const mq = parseInt(document.getElementById('val-mq').value);
+            const nomeP = sel.options[sel.selectedIndex].text;
+            
+            const btn = document.getElementById('btn-valuta');
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> CONNESSIONE DATI...';
+            document.getElementById('risultato-val').style.display = 'none';
+            
+            setTimeout(() => {
+                const varRandom = 1 + ((Math.random() * 0.06) - 0.03);
+                const res = Math.round((mq * baseP * varRandom) / 1000) * 1000; 
+                document.getElementById('val-prezzo').innerText = `${new Intl.NumberFormat('it-IT').format(res)} €`;
+                document.getElementById('val-desc').innerText = `Stima sui valori medi attuali (${baseP}€/mq) per la zona di: ${nomeP}.`;
+                btn.innerHTML = '<i class="fas fa-robot"></i> RICALCOLA';
+                document.getElementById('risultato-val').style.display = 'block';
+            }, 800);
+        }
+    </script>
+</body>
+</html>

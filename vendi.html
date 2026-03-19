@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NeDa - Vendi o Affitta Gratis</title>
+    <meta name="theme-color" content="#ffffff">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root { --primary-dark: #064e3b; --secondary-dark: #1e3a8a; --accent: #10B981; --dark: #0f172a; --gray: #64748b; --light: #f8fafc; --white: #ffffff; --shadow-lg: 0 25px 50px -12px rgba(0,0,0,0.15);}
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent;}
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: var(--dark); display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden;}
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; width: 100%; }
+
+        #toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; width: 90%; max-width: 400px;}
+        .toast { background: var(--dark); color: white; padding: 15px 25px; border-radius: 15px; font-weight: 600; font-size: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); opacity: 0; transform: translateY(-20px); transition: 0.4s; display: flex; align-items: center; gap: 10px; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+
+        header { background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(20px); padding: 15px 0; border-bottom: 1px solid rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 1000; }
+        .header-content { display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-size: 28px; font-weight: 900; letter-spacing: -2px; display: flex; align-items: center; cursor: pointer; }
+        .logo .ne { color: var(--primary-dark); } .logo .da { color: var(--secondary-dark); } .logo .dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; margin-left: 3px; }
+        
+        .nav-menu { display: flex; gap: 30px; justify-content: center; padding-top: 15px; margin-top: 10px; border-top: 1px solid #f1f5f9; }
+        .nav-link { color: var(--gray); font-weight: 800; font-size: 13px; text-transform: uppercase; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 8px; }
+        .nav-link:hover, .nav-link.active { color: var(--secondary-dark); }
+        .nav-link i { display: none; }
+
+        .btn-header-login { background: var(--secondary-dark); color: white; padding: 10px 20px; border-radius: 12px; font-weight: 800; border: none; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 8px;}
+
+        .vendi-hero { flex-grow: 1; padding: 60px 0; text-align: center; }
+        .auth-input { width: 100%; padding: 16px 20px; border: 1px solid #e2e8f0; border-radius: 15px; margin-bottom: 15px; font-size: 16px; outline: none; background: #f8fafc; font-family: inherit; -webkit-appearance: none;}
+        
+        .btn-full { width: 100%; background: var(--secondary-dark); color: white; padding: 18px; border-radius: 15px; font-weight: 800; border: none; cursor: pointer; transition: 0.3s; font-size: 15px; display: flex; justify-content: center; align-items: center; gap: 10px; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.85); backdrop-filter: blur(5px); display: none; justify-content: center; align-items: center; z-index: 2000; padding: 20px;}
+        .modal-content { background: white; border-radius: 30px; width: 100%; max-width: 500px; padding: 40px; position: relative; text-align: left; color: var(--dark);}
+        .close-btn { position: absolute; top: 15px; right: 15px; background: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; cursor: pointer; z-index: 100; box-shadow: 0 4px 10px rgba(0,0,0,0.1); font-size: 18px; color: var(--dark);}
+
+        footer { background: var(--dark); color: #94a3b8; padding: 40px 0; text-align: center; margin-top: auto; }
+
+        @media (max-width: 768px) {
+            .nav-menu { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(255,255,255,0.98); backdrop-filter: blur(20px); border-top: 1px solid #e2e8f0; padding: 12px 10px calc(12px + env(safe-area-inset-bottom)); margin: 0; z-index: 1000; display: flex; justify-content: space-around; box-shadow: 0 -5px 20px rgba(0,0,0,0.05); }
+            .nav-link { flex-direction: column; font-size: 10px; color: var(--gray); text-transform: none; gap: 4px; padding: 5px; }
+            .nav-link i { display: block; font-size: 22px; margin-bottom: 2px;}
+            .nav-link.active, .nav-link:hover { color: var(--primary-dark); }
+            .hide-mobile { display: none; }
+            .modal-overlay { align-items: flex-end; padding: 0; }
+            .modal-content { border-radius: 30px 30px 0 0; margin-top: auto; max-height: 90vh; padding: 30px 20px;}
+            footer { padding-bottom: 100px; }
+            .vendi-hero { padding: 40px 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast-container"></div>
+
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div onclick="window.location.href='index.html'" class="logo"><span class="ne">Ne</span><span class="da">Da</span><div class="dot"></div></div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span id="user-email" style="font-size: 12px; font-weight: 700; color: var(--gray); display: none;"></span>
+                    <button id="btn-login-open" class="btn-header-login"><i class="fas fa-user"></i> <span class="hide-mobile">Accedi</span></button>
+                    <button id="btn-logout" style="color: #ef4444; font-weight: 800; display: none; border: none; background: none; cursor: pointer; font-size: 14px;"><i class="fas fa-sign-out-alt"></i></button>
+                </div>
+            </div>
+            <div class="nav-menu">
+                <div onclick="window.location.href='index.html'" class="nav-link"><i class="fas fa-search"></i><span>Cerca</span></div>
+                <div onclick="window.location.href='risparmio.html'" class="nav-link"><i class="fas fa-piggy-bank"></i><span>Risparmia</span></div>
+                <div onclick="window.location.href='valuta.html'" class="nav-link"><i class="fas fa-robot"></i><span>Valuta</span></div>
+                <div class="nav-link active"><i class="fas fa-plus-circle"></i><span>Vendi</span></div>
+            </div>
+        </div>
+    </header>
+
+    <section class="vendi-hero">
+        <div class="container" style="max-width: 650px;">
+            <h1 style="font-size: clamp(30px, 6vw, 40px); font-weight: 900; margin-bottom: 10px;">Pubblica Annuncio</h1>
+            <p style="color: var(--gray); font-size: 16px; margin-bottom: 40px; padding: 0 15px;">Aggiungi foto, dettagli e il link al tuo virtual tour. Tutto a zero commissioni.</p>
+            
+            <div id="vendi-locked" style="padding: 50px 20px; background: white; border-radius: 25px; border: 1px dashed #cbd5e1; text-align: center; box-shadow: 0 10px 20px rgba(0,0,0,0.05);">
+                <i class="fas fa-lock" style="font-size: 40px; color: #cbd5e1; margin-bottom: 15px;"></i>
+                <h3 style="font-size: 20px; color: var(--dark); margin-bottom: 10px;">Area Riservata Proprietari</h3>
+                <p style="color: var(--gray); margin-bottom: 25px; font-size: 14px;">Devi effettuare l'accesso per caricare un immobile.</p>
+                <button class="btn-full" onclick="document.getElementById('auth-modal').style.display='flex'" style="max-width: 250px; margin: 0 auto;">ACCEDI PER CONTINUARE</button>
+            </div>
+
+            <form id="form-vendi" style="display: none; text-align: left; background: white; padding: 30px; border-radius: 25px; box-shadow: 0 15px 30px rgba(0,0,0,0.05);">
+                <label style="font-weight: 800; font-size: 11px; color: var(--gray); margin-bottom: 5px; display: block;">TIPO DI ANNUNCIO</label>
+                <select id="in-tipo" class="auth-input"><option value="vendita">Voglio Vendere</option><option value="affitto">Voglio Affittare</option></select>
+                
+                <label style="font-weight: 800; font-size: 11px; color: var(--gray); margin-bottom: 5px; display: block;">TITOLO</label>
+                <input type="text" id="in-titolo" placeholder="Es. Attico Panoramico..." class="auth-input" required>
+                
+                <label style="font-weight: 800; font-size: 11px; color: var(--gray); margin-bottom: 5px; display: block;">FOTO (Puoi selezionarne multiple)</label>
+                <input type="file" id="in-foto" class="auth-input" accept="image/*" multiple required style="padding: 12px 15px;">
+                
+                <label style="font-weight: 800; font-size: 11px; color: var(--gray); margin-bottom: 5px; display: block;">VIRTUAL TOUR / YOUTUBE (Opzionale)</label>
+                <input type="text" id="in-vt" placeholder="Incolla il link (https://...)" class="auth-input">
+                
+                <div style="display: flex; gap: 15px;">
+                    <div style="flex:1;">
+                        <label style="font-weight: 800; font-size: 11px; color: var(--gray); margin-bottom: 5px; display: block;">PREZZO (€)</label>
+                        <input type="number" id="in-prezzo" placeholder="Es. 250000" class="auth-input" required>
+                    </div>
+                    <div style="flex:1;">
+                        <label style="font-weight: 800; font-size: 11px; color: var(--gray); margin-bottom: 5px; display: block;">METRATURA (MQ)</label>
+                        <input type="number" id="in-mq" placeholder="Es. 90" class="auth-input" required>
+                    </div>
+                </div>
+                
+                <label style="font-weight: 800; font-size: 11px; color: var(--gray); margin-bottom: 5px; display: block;">CITTÀ</label>
+                <input type="text" id="in-citta" placeholder="Es. Roma" class="auth-input" required>
+                
+                <button type="submit" class="btn-full" id="btn-submit-vendi" style="margin-top: 10px;"><i class="fas fa-cloud-upload-alt"></i> PUBBLICA ANNUNCIO</button>
+            </form>
+        </div>
+    </section>
+
+    <footer><div class="container">&copy; 2026 NeDa S.r.l. - Tutti i diritti riservati.</div></footer>
+
+    <div id="auth-modal" class="modal-overlay" onclick="if(event.target === this) this.style.display='none'">
+        <div class="modal-content" style="text-align: center;">
+            <div class="close-btn" onclick="document.getElementById('auth-modal').style.display='none'"><i class="fas fa-times"></i></div>
+            <h2 style="font-size: 26px; font-weight: 900; margin-bottom: 20px;">Bentornato</h2>
+            <input type="email" id="auth-email" placeholder="Indirizzo Email" class="auth-input">
+            <input type="password" id="auth-password" placeholder="Password" class="auth-input">
+            <button id="btn-login" class="btn-full" style="margin-bottom: 15px;">ACCEDI ORA</button>
+            <button id="btn-reg" style="background:none; border:none; color:var(--secondary-dark); font-weight:800; cursor:pointer;">Registrati gratis</button>
+        </div>
+    </div>
+
+    <script>
+        function showToast(msg, type = 'success') {
+            const c = document.getElementById('toast-container'); const t = document.createElement('div');
+            const i = type === 'success' ? '<i class="fas fa-check-circle" style="color:var(--accent);"></i>' : '<i class="fas fa-exclamation-circle" style="color:#ef4444;"></i>';
+            t.className = 'toast'; t.innerHTML = `${i} <span>${msg}</span>`;
+            c.appendChild(t); setTimeout(() => t.classList.add('show'), 10);
+            setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 3000);
+        }
+
+        // 🚨 CHIAVI SUPABASE 🚨
+        const supabaseUrl = 'https://cdexcaczvradqypidpnv.supabase.co';
+        const supabaseKey = 'sb_publishable_39pAQH7nZwLq1BwvpLnW8g_Di5vE-wn';
+        const { createClient } = supabase;
+        const supabaseClient = createClient(supabaseUrl, supabaseKey);
+
+        async function checkUser() {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            const utente = session ? session.user : null;
+            const log = !!utente;
+            
+            document.getElementById('btn-login-open').style.display = log ? 'none' : 'flex';
+            document.getElementById('btn-logout').style.display = log ? 'block' : 'none';
+            document.getElementById('user-email').style.display = log ? 'block' : 'none';
+            if(log) document.getElementById('user-email').innerText = utente.email;
+            
+            document.getElementById('vendi-locked').style.display = log ? 'none' : 'block';
+            document.getElementById('form-vendi').style.display = log ? 'block' : 'none';
+        }
+        
+        document.getElementById('btn-login-open').onclick = () => document.getElementById('auth-modal').style.display = 'flex';
+        document.getElementById('btn-login').onclick = async () => {
+            const btn = document.getElementById('btn-login'); btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            const { error } = await supabaseClient.auth.signInWithPassword({ email: document.getElementById('auth-email').value, password: document.getElementById('auth-password').value });
+            if(error) { showToast("Credenziali errate", 'error'); btn.innerHTML = 'ACCEDI ORA'; } 
+            else { document.getElementById('auth-modal').style.display='none'; showToast("Accesso effettuato!"); checkUser(); btn.innerHTML = 'ACCEDI ORA'; }
+        };
+        document.getElementById('btn-reg').onclick = async () => {
+            const { error } = await supabaseClient.auth.signUp({ email: document.getElementById('auth-email').value, password: document.getElementById('auth-password').value });
+            if(error) showToast(error.message, 'error'); else showToast("Account creato! Accedi.");
+        };
+        document.getElementById('btn-logout').onclick = async () => { await supabaseClient.auth.signOut(); checkUser(); showToast("Logout effettuato."); };
+
+        document.getElementById('form-vendi').onsubmit = async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-submit-vendi'); btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> CARICAMENTO...';
+            const files = document.getElementById('in-foto').files;
+            let urlsArray = [];
+            
+            try {
+                for(let f of files) {
+                    const name = `${Date.now()}-${f.name.replace(/[^a-zA-Z0-9.]/g, '')}`;
+                    const { error } = await supabaseClient.storage.from('case-foto').upload(name, f);
+                    if(!error) urlsArray.push(supabaseClient.storage.from('case-foto').getPublicUrl(name).data.publicUrl);
+                }
+                const urlString = urlsArray.join(',');
+                const vtLink = document.getElementById('in-vt').value;
+
+                await supabaseClient.from('immobili').insert([{ 
+                    titolo: document.getElementById('in-titolo').value, prezzo: parseInt(document.getElementById('in-prezzo').value), metratura: parseInt(document.getElementById('in-mq').value), citta: document.getElementById('in-citta').value, tipo_contratto: document.getElementById('in-tipo').value, 
+                    immagine: urlString, virtual_tour: vtLink, is_certificato: false 
+                }]);
+                showToast("Annuncio pubblicato con successo!"); 
+                setTimeout(() => window.location.href = 'index.html', 1500);
+            } catch(e) { showToast("Errore caricamento", "error"); btn.innerHTML = '<i class="fas fa-cloud-upload-alt"></i> PUBBLICA ANNUNCIO'; }
+        };
+
+        checkUser();
+    </script>
+</body>
+</html>

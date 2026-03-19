@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NeDa - Zero Commissioni, 100% Casa</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="icona.png">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root { 
+            --primary-dark: #064e3b; --secondary-dark: #1e3a8a; --accent: #10B981; 
+            --dark: #0f172a; --gray: #64748b; --light: #f8fafc; --white: #ffffff; 
+            --shadow-lg: 0 25px 50px -12px rgba(0,0,0,0.15);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; scroll-behavior: smooth; -webkit-tap-highlight-color: transparent;}
+        body { font-family: 'Inter', sans-serif; background-color: var(--light); color: var(--dark); overflow-x: hidden; line-height: 1.6; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; width: 100%; }
+
+        /* --- TOAST NOTIFICHE --- */
+        #toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; width: 90%; max-width: 400px;}
+        .toast { background: var(--dark); color: white; padding: 15px 25px; border-radius: 15px; font-weight: 600; font-size: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); opacity: 0; transform: translateY(-20px); transition: 0.4s; display: flex; align-items: center; gap: 10px; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+
+        /* =========================================
+           HEADER UNIFICATO (PC E MOBILE)
+           ========================================= */
+        header { background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(20px); padding: 15px 0; border-bottom: 1px solid rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 1000; }
+        .header-content { display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-size: 28px; font-weight: 900; letter-spacing: -2px; display: flex; align-items: center; text-decoration: none; }
+        .logo .ne { color: var(--primary-dark); }
+        .logo .da { color: var(--secondary-dark); }
+        .logo .dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; margin-left: 3px; }
+        
+        .nav-menu { display: flex; gap: 30px; justify-content: center; padding-top: 15px; margin-top: 10px; border-top: 1px solid #f1f5f9; }
+        .nav-link { color: var(--gray); font-weight: 800; font-size: 13px; text-transform: uppercase; cursor: pointer; text-decoration: none; transition: 0.3s; display: flex; align-items: center; gap: 8px; }
+        .nav-link:hover, .nav-link.active { color: var(--secondary-dark); }
+        .nav-link i { display: none; } /* Nascoste su PC */
+
+        .btn-header-login { background: var(--secondary-dark); color: white; padding: 10px 20px; border-radius: 12px; font-weight: 800; border: none; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 8px;}
+
+        /* --- HERO --- */
+        .hero { min-height: 75vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(rgba(248,250,252,0.6), rgba(248,250,252,0.95)), url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2000&q=80') center/cover; text-align: center; padding: 60px 0; }
+        .hero-title { font-size: clamp(35px, 8vw, 85px); font-weight: 900; letter-spacing: -3px; line-height: 1; margin-bottom: 20px; color: var(--dark); }
+        .hero-title span { color: var(--primary-dark); }
+        .hero-subtitle { font-size: clamp(15px, 4vw, 20px); color: var(--gray); max-width: 700px; margin: 0 auto 30px; font-weight: 500; }
+
+        /* --- SEARCH --- */
+        .search-box { background: white; padding: 15px; border-radius: 35px; box-shadow: var(--shadow-lg); margin: 0 auto; max-width: 800px; }
+        .search-tabs { display: flex; gap: 8px; margin-bottom: 15px; justify-content: center; }
+        .search-tab { flex: 1; max-width: 200px; padding: 15px; border: none; background: #f1f5f9; font-weight: 800; color: var(--gray); cursor: pointer; border-radius: 20px; transition: 0.3s; font-size: 14px;}
+        .search-tab.active { background: var(--secondary-dark); color: white; }
+        .search-bar { display: flex; gap: 10px; flex-wrap: wrap;}
+        .search-input-wrapper { flex: 1; min-width: 200px; position: relative; }
+        .search-input-wrapper i { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); color: var(--gray); }
+        .search-input { width: 100%; border: 1px solid #e2e8f0; padding: 18px 20px 18px 50px; border-radius: 20px; outline: none; font-size: 16px; background: #f8fafc; font-family: inherit; }
+        .btn-search { background: var(--primary-dark); color: white; border: none; padding: 18px 40px; border-radius: 20px; font-weight: 800; cursor: pointer; font-size: 16px; transition: 0.3s; }
+
+        /* --- GRID --- */
+        .section-pad { padding: 60px 0 100px 0; text-align: center; }
+        .property-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 30px; margin-top: 40px; text-align: left; }
+        .card { background: white; border-radius: 25px; overflow: hidden; border: 1px solid #e2e8f0; transition: 0.3s; cursor: pointer; position: relative; }
+        .card:hover { transform: translateY(-10px); box-shadow: var(--shadow-lg); border-color: var(--accent); }
+        .card-img { width: 100%; height: 240px; object-fit: cover; }
+        .neda-seal { position: absolute; top: 12px; right: 12px; background: rgba(255,255,255,0.95); color: var(--primary-dark); padding: 6px 12px; border-radius: 12px; font-size: 11px; font-weight: 900; display: flex; align-items: center; gap: 5px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); backdrop-filter: blur(5px); z-index: 2;}
+        .card-body { padding: 20px; }
+        .card-price { font-size: 24px; font-weight: 900; color: var(--primary-dark); letter-spacing: -1px; }
+        .card-title { font-size: 16px; font-weight: 700; margin: 5px 0; color: var(--dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+        .card-loc { color: var(--gray); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+
+        /* --- MODALI --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.85); backdrop-filter: blur(5px); display: none; justify-content: center; align-items: center; z-index: 2000; padding: 20px;}
+        .modal-content { background: white; border-radius: 30px; width: 100%; max-width: 500px; padding: 40px; position: relative; text-align: left; max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column;}
+        .close-btn { position: absolute; top: 15px; right: 15px; background: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; cursor: pointer; z-index: 100; box-shadow: 0 4px 10px rgba(0,0,0,0.1); font-size: 18px; color: var(--dark);}
+        
+        .auth-input { width: 100%; padding: 16px 20px; border: 1px solid #e2e8f0; border-radius: 15px; margin-bottom: 15px; font-size: 16px; outline: none; background: #f8fafc; font-family: inherit;}
+        .btn-full { width: 100%; background: var(--secondary-dark); color: white; padding: 18px; border-radius: 15px; font-weight: 800; border: none; cursor: pointer; transition: 0.3s; font-size: 15px; display: flex; justify-content: center; align-items: center; gap: 10px; }
+
+        /* --- MODALE DETTAGLIO (TABS) --- */
+        .modal-det { max-width: 800px; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+        .slider-container { position: relative; width: 100%; height: 350px; background: #000; flex-shrink: 0; }
+        .slider-img { width: 100%; height: 100%; object-fit: cover; display: none; }
+        .slider-img.active { display: block; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .slider-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.9); border: none; width: 35px; height: 35px; border-radius: 50%; cursor: pointer; z-index: 5; color: var(--dark);}
+        .slider-btn.left { left: 15px; } .slider-btn.right { right: 15px; }
+        .slider-counter { position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.7); color: white; padding: 4px 10px; border-radius: 15px; font-size: 11px; font-weight: bold; z-index: 5;}
+
+        .det-body { padding: 30px; overflow-y: auto; flex-grow: 1; display: flex; flex-direction: column; }
+        .det-tabs { display: flex; background: #f1f5f9; border-radius: 12px; padding: 5px; margin: 15px 0; gap: 5px;}
+        .det-tab { flex: 1; text-align: center; padding: 10px; font-weight: 700; color: var(--gray); cursor: pointer; border-radius: 8px; transition: 0.2s; font-size: 13px; white-space: nowrap; }
+        .det-tab-content { display: none; animation: fadeIn 0.3s; flex-grow: 1;}
+        .det-actions { display: flex; gap: 10px; margin-top: 20px; padding-top: 15px; border-top: 1px solid #e2e8f0; }
+
+        footer { background: var(--dark); color: #94a3b8; padding: 40px 0; text-align: center; }
+
+        /* =======================================================
+           📱 OTTIMIZZAZIONE SMARTPHONE (Max 768px)
+           ======================================================= */
+        @media (max-width: 768px) {
+            /* BOTTOM NAVIGATION BAR UNIFICATA */
+            .nav-menu {
+                position: fixed; bottom: 0; left: 0; width: 100%;
+                background: rgba(255,255,255,0.98); backdrop-filter: blur(20px);
+                border-top: 1px solid #e2e8f0; padding: 12px 10px calc(12px + env(safe-area-inset-bottom)); 
+                margin: 0; z-index: 1000; display: flex; justify-content: space-around;
+                box-shadow: 0 -5px 20px rgba(0,0,0,0.05);
+            }
+            .nav-link { flex-direction: column; font-size: 10px; color: var(--gray); text-transform: none; gap: 4px; padding: 5px; }
+            .nav-link i { display: block; font-size: 22px; margin-bottom: 2px;}
+            .nav-link.active, .nav-link:hover { color: var(--primary-dark); }
+            .hide-mobile { display: none; } /* Nasconde il testo "Accedi" lasciando l'icona */
+            
+            .search-bar { flex-direction: column; }
+            .btn-search { width: 100%; padding: 20px; }
+            
+            /* MODALI BOTTOM SHEET */
+            .modal-overlay { align-items: flex-end; padding: 0; }
+            .modal-content { border-radius: 30px 30px 0 0; margin-top: auto; max-height: 90vh; padding: 30px 20px; animation: slideUp 0.4s cubic-bezier(0.165, 0.84, 0.44, 1); }
+            @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+            
+            .modal-det { padding: 0; }
+            .slider-container { height: 30vh; min-height: 200px; border-radius: 30px 30px 0 0; overflow: hidden; }
+            .det-body { padding: 20px; }
+            .det-actions { flex-direction: row; position: sticky; bottom: 0; background: white; padding-bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 10;}
+            .det-actions .btn-full { font-size: 13px; padding: 15px 10px; }
+            
+            footer { padding-bottom: 100px; } /* Spazio per la nav bar */
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast-container"></div>
+
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <a href="index.html" class="logo"><span class="ne">Ne</span><span class="da">Da</span><div class="dot"></div></a>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span id="user-email" style="font-size: 12px; font-weight: 700; color: var(--gray); display: none;"></span>
+                    <button id="btn-login-open" class="btn-header-login"><i class="fas fa-user"></i> <span class="hide-mobile">Accedi</span></button>
+                    <button id="btn-logout" style="color: #ef4444; font-weight: 800; display: none; border: none; background: none; cursor: pointer; font-size: 14px;"><i class="fas fa-sign-out-alt"></i></button>
+                </div>
+            </div>
+            
+            <div class="nav-menu">
+                <a href="index.html" class="nav-link active"><i class="fas fa-search"></i><span>Cerca</span></a>
+                <a href="risparmio.html" class="nav-link"><i class="fas fa-piggy-bank"></i><span>Risparmia</span></a>
+                <a href="valuta.html" class="nav-link"><i class="fas fa-robot"></i><span>Valuta</span></a>
+                <a href="vendi.html" class="nav-link"><i class="fas fa-plus-circle"></i><span>Vendi</span></a>
+            </div>
+        </div>
+    </header>
+
+    <section class="hero" id="ricerca">
+        <div class="hero-content container">
+            <h1 class="hero-title">Tratta direttamente.<br><span>Risparmia migliaia di euro.</span></h1>
+            <p class="hero-subtitle">Zero agenzie, massima sicurezza. Trova la casa dei tuoi sogni.</p>
+            
+            <div class="search-box">
+                <div class="search-tabs">
+                    <button class="search-tab active" id="tab-v" onclick="cambiaFiltro('vendita')">Voglio Comprare</button>
+                    <button class="search-tab" id="tab-a" onclick="cambiaFiltro('affitto')">Voglio Affittare</button>
+                </div>
+                <div class="search-bar">
+                    <div class="search-input-wrapper">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <input type="text" id="input-ricerca" class="search-input" placeholder="Es. Milano, Roma, Napoli...">
+                    </div>
+                    <button class="btn-search" onclick="eseguiRicerca()">Cerca Ora</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section-pad container" id="esplora">
+        <h2 style="font-size: 32px; font-weight: 900; letter-spacing: -1px; color: var(--dark);" id="titolo-griglia">Immobili in Vendita</h2>
+        <div class="property-grid" id="griglia-immobili">
+            <p style="grid-column: 1/-1; color: var(--gray);">Caricamento immobili...</p>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">&copy; 2026 NeDa S.r.l. - Tutti i diritti riservati.</div>
+    </footer>
+
+    <div id="auth-modal" class="modal-overlay" onclick="if(event.target === this) this.style.display='none'">
+        <div class="modal-content" style="text-align: center;">
+            <div class="close-btn" onclick="document.getElementById('auth-modal').style.display='none'"><i class="fas fa-times"></i></div>
+            <h2 style="font-size: 26px; font-weight: 900; margin-bottom: 20px;">Bentornato</h2>
+            <input type="email" id="auth-email" placeholder="Indirizzo Email" class="auth-input">
+            <input type="password" id="auth-password" placeholder="Password" class="auth-input">
+            <button id="btn-login" class="btn-full" style="margin-bottom: 15px;">ACCEDI ORA</button>
+            <button id="btn-reg" style="background:none; border:none; color:var(--secondary-dark); font-weight:800; cursor:pointer;">Registrati gratis</button>
+        </div>
+    </div>
+
+    <div id="det-modal" class="modal-overlay" onclick="if(event.target === this) document.getElementById('det-modal').style.display='none'">
+        <div class="modal-content modal-det">
+            <div class="close-btn" onclick="document.getElementById('det-modal').style.display='none'"><i class="fas fa-times"></i></div>
+            <div class="slider-container" id="slider-container"></div>
+            <div class="det-body">
+                <h2 id="det-prezzo" style="font-size: 32px; font-weight: 900; color: var(--primary-dark); line-height: 1;"></h2>
+                <h3 id="det-titolo" style="font-size: 18px; font-weight: 800; margin: 5px 0; color: var(--dark);"></h3>
+                <p id="det-loc" style="color: var(--gray); font-size: 14px; font-weight: 600;"><i class="fas fa-map-marker-alt"></i> </p>
+                
+                <div class="det-tabs">
+                    <div id="btn-tab-desc" class="det-tab" onclick="switchTab('desc')">Dettagli</div>
+                    <div id="btn-tab-doc" class="det-tab" onclick="switchTab('doc')">Documenti</div>
+                    <div id="btn-tab-mutuo" class="det-tab" onclick="switchTab('mutuo')">Mutuo</div>
+                </div>
+
+                <div id="tab-desc" class="det-tab-content">
+                    <p style="color: var(--dark); font-size: 14px; line-height: 1.6; margin-bottom: 15px;">Immobile accuratamente selezionato. Venduto direttamente dal proprietario a zero commissioni.</p>
+                    <a href="#" id="btn-vt" target="_blank" style="display: none; background: #8b5cf6; color: white; padding: 12px; border-radius: 12px; font-weight: 800; text-decoration: none; align-items: center; justify-content: center; gap: 8px; font-size: 13px; width: 100%; text-align: center;">
+                        <i class="fas fa-vr-cardboard"></i> Esplora Virtual Tour
+                    </a>
+                </div>
+
+                <div id="tab-doc" class="det-tab-content">
+                    <div style="background: #f8fafc; border-radius: 15px; padding: 15px; border: 1px solid #e2e8f0;" id="lista-doc"></div>
+                </div>
+
+                <div id="tab-mutuo" class="det-tab-content">
+                    <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 15px; padding: 15px;">
+                        <h4 style="color: var(--secondary-dark); font-size: 14px; margin-bottom: 10px; margin-top: 0;"><i class="fas fa-calculator"></i> Tasso Fisso (3.5%)</h4>
+                        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                            <div style="flex:1;">
+                                <label style="font-size: 10px; font-weight: 800; color: var(--gray);">ANTICIPO</label>
+                                <select id="det-mut-ant" class="auth-input" style="padding: 10px; margin-bottom: 0;" onchange="ricalcolaMutuoDettaglio()">
+                                    <option value="10">10%</option><option value="20" selected>20%</option><option value="30">30%</option>
+                                </select>
+                            </div>
+                            <div style="flex:1;">
+                                <label style="font-size: 10px; font-weight: 800; color: var(--gray);">DURATA</label>
+                                <select id="det-mut-anni" class="auth-input" style="padding: 10px; margin-bottom: 0;" onchange="ricalcolaMutuoDettaglio()">
+                                    <option value="20">20 Anni</option><option value="30" selected>30 Anni</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div style="background: white; padding: 15px; border-radius: 12px; text-align: center;">
+                            <div style="font-size: 11px; font-weight: 800; color: var(--gray);">RATA STIMATA</div>
+                            <div id="det-mut-res" style="font-size: 22px; font-weight: 900; color: var(--accent);">€ 0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="det-actions">
+                    <button class="btn-full" onclick="apriChat()" style="background: var(--dark);"><i class="fas fa-comment-dots"></i> CHAT</button>
+                    <button class="btn-full" onclick="apriAgenda()"><i class="fas fa-calendar-day"></i> VISITA</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="chat-modal" class="modal-overlay" onclick="if(event.target === this) this.style.display='none'">
+        <div class="modal-content"><div class="close-btn" onclick="document.getElementById('chat-modal').style.display='none'"><i class="fas fa-times"></i></div><h2 style="font-weight: 900; margin-bottom: 15px;">Messaggi</h2><div id="box-msg" style="height: 300px; overflow-y: auto; background: #f8fafc; border-radius: 15px; padding: 15px; display: flex; flex-direction: column; gap: 10px; border: 1px solid #e2e8f0; margin-bottom: 15px;"></div><div style="display: flex; gap: 10px;"><input type="text" id="in-msg" class="auth-input" style="margin-bottom:0;" placeholder="Scrivi..."><button class="btn-full" style="width: auto; padding: 0 20px; background: var(--accent);" onclick="inviaMsg()"><i class="fas fa-paper-plane"></i></button></div></div>
+    </div>
+
+    <div id="agenda-modal" class="modal-overlay" onclick="if(event.target === this) this.style.display='none'">
+        <div class="modal-content" style="text-align: center;"><div class="close-btn" onclick="document.getElementById('agenda-modal').style.display='none'"><i class="fas fa-times"></i></div><h2 style="font-weight: 900; margin-bottom: 10px;">Prenota Visita</h2><select id="ag-data" class="auth-input" style="margin-top: 20px;"></select><select id="ag-ora" class="auth-input"><option value="Mattina (10:00 - 12:00)">Mattina (10:00 - 12:00)</option><option value="Pomeriggio (15:00 - 18:00)">Pomeriggio (15:00 - 18:00)</option></select><button class="btn-full" onclick="confermaAg()">INVIA RICHIESTA</button></div>
+    </div>
+
+    <script>
+        function showToast(msg, type = 'success') {
+            const c = document.getElementById('toast-container'); const t = document.createElement('div');
+            const i = type === 'success' ? '<i class="fas fa-check-circle" style="color:var(--accent);"></i>' : '<i class="fas fa-exclamation-circle" style="color:#ef4444;"></i>';
+            t.className = 'toast'; t.innerHTML = `${i} <span>${msg}</span>`;
+            c.appendChild(t); setTimeout(() => t.classList.add('show'), 10);
+            setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 3000);
+        }
+
+        // 🚨 CHIAVI SUPABASE QUI 🚨
+        const supabaseUrl = 'https://cdexcaczvradqypidpnv.supabase.co';
+        const supabaseKey = 'sb_publishable_39pAQH7nZwLq1BwvpLnW8g_Di5vE-wn';
+        const { createClient } = supabase;
+        const supabaseClient = createClient(supabaseUrl, supabaseKey);
+
+        let immobili = []; let casaSel = null; let utente = null; let filtro = 'vendita';
+        let currentSlide = 0; let slideUrls = []; 
+
+        async function checkUser() {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            utente = session ? session.user : null;
+            const log = !!utente;
+            document.getElementById('btn-login-open').style.display = log ? 'none' : 'flex';
+            document.getElementById('btn-logout').style.display = log ? 'block' : 'none';
+            document.getElementById('user-email').style.display = log ? 'block' : 'none';
+            if(log) document.getElementById('user-email').innerText = utente.email;
+        }
+        
+        document.getElementById('btn-login-open').onclick = () => document.getElementById('auth-modal').style.display = 'flex';
+        document.getElementById('btn-login').onclick = async () => {
+            const btn = document.getElementById('btn-login'); btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            const { error } = await supabaseClient.auth.signInWithPassword({ email: document.getElementById('auth-email').value, password: document.getElementById('auth-password').value });
+            if(error) { showToast("Credenziali errate", 'error'); btn.innerHTML = 'ACCEDI ORA'; } 
+            else { document.getElementById('auth-modal').style.display='none'; showToast("Accesso effettuato!"); checkUser(); btn.innerHTML = 'ACCEDI ORA'; }
+        };
+        document.getElementById('btn-reg').onclick = async () => {
+            const { error } = await supabaseClient.auth.signUp({ email: document.getElementById('auth-email').value, password: document.getElementById('auth-password').value });
+            if(error) showToast(error.message, 'error'); else showToast("Account creato! Accedi.");
+        };
+        document.getElementById('btn-logout').onclick = async () => { await supabaseClient.auth.signOut(); checkUser(); showToast("Logout effettuato."); };
+
+        async function caricaDati() {
+            const { data } = await supabaseClient.from('immobili').select('*').order('id', { ascending: false });
+            immobili = data || []; eseguiRicerca();
+        }
+        function cambiaFiltro(t) {
+            filtro = t;
+            document.getElementById('tab-v').classList.toggle('active', t === 'vendita');
+            document.getElementById('tab-a').classList.toggle('active', t === 'affitto');
+            document.getElementById('titolo-griglia').innerText = t === 'vendita' ? "Immobili in Vendita" : "Immobili in Affitto";
+            eseguiRicerca();
+        }
+        function eseguiRicerca() {
+            const txt = document.getElementById('input-ricerca').value.toLowerCase();
+            const res = immobili.filter(c => (c.tipo_contratto || 'vendita') === filtro && (c.citta.toLowerCase().includes(txt) || c.titolo.toLowerCase().includes(txt)));
+            const grid = document.getElementById('griglia-immobili');
+            if (res.length === 0) { grid.innerHTML = '<p style="grid-column: 1/-1; color: var(--gray); text-align:center;">Nessun immobile trovato.</p>'; return; }
+            grid.innerHTML = res.map(c => {
+                const copertina = c.immagine ? c.immagine.split(',')[0] : 'https://placehold.co/600x400';
+                const pFormat = new Intl.NumberFormat('it-IT').format(c.prezzo);
+                const tag = c.tipo_contratto === 'affitto' ? '<span style="font-size:14px;">/m</span>' : '';
+                const seal = c.is_certificato ? `<div class="neda-seal"><i class="fas fa-check-circle"></i> VERIFICATO</div>` : '';
+                return `
+                <div class="card" onclick="openDet(${c.id})">
+                    ${seal}
+                    <img src="${copertina}" class="card-img" loading="lazy">
+                    <div class="card-body">
+                        <p class="card-price">${pFormat} € ${tag}</p>
+                        <h3 class="card-title">${c.titolo}</h3>
+                        <p class="card-loc"><i class="fas fa-map-marker-alt" style="color:var(--accent)"></i> ${c.citta} • ${c.metratura} mq</p>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // TABS MODALE
+        function switchTab(tabName) {
+            document.getElementById('btn-tab-desc').style.cssText = "flex:1; text-align:center; padding:10px; font-weight:700; cursor:pointer; border-radius:8px; font-size:12px; color:var(--gray); background:transparent; box-shadow:none;";
+            document.getElementById('btn-tab-doc').style.cssText = "flex:1; text-align:center; padding:10px; font-weight:700; cursor:pointer; border-radius:8px; font-size:12px; color:var(--gray); background:transparent; box-shadow:none;";
+            document.getElementById('btn-tab-mutuo').style.cssText = "flex:1; text-align:center; padding:10px; font-weight:700; cursor:pointer; border-radius:8px; font-size:12px; color:var(--gray); background:transparent; box-shadow:none;";
+            
+            document.getElementById('btn-tab-' + tabName).style.cssText = "flex:1; text-align:center; padding:10px; font-weight:700; cursor:pointer; border-radius:8px; font-size:12px; color:var(--secondary-dark); background:white; box-shadow:0 2px 5px rgba(0,0,0,0.05);";
+
+            document.getElementById('tab-desc').style.display = 'none';
+            document.getElementById('tab-doc').style.display = 'none';
+            document.getElementById('tab-mutuo').style.display = 'none';
+            
+            document.getElementById('tab-' + tabName).style.display = 'block';
+        }
+
+        function openDet(id) {
+            casaSel = immobili.find(i => i.id === id);
+            slideUrls = casaSel.immagine ? casaSel.immagine.split(',') : ['https://placehold.co/800x600'];
+            currentSlide = 0; renderSlider();
+
+            document.getElementById('det-prezzo').innerHTML = `${new Intl.NumberFormat('it-IT').format(casaSel.prezzo)} € ${casaSel.tipo_contratto === 'affitto' ? '<span style="font-size:18px; color:var(--gray);">/ mese</span>' : ''}`;
+            document.getElementById('det-titolo').innerText = casaSel.titolo;
+            document.getElementById('det-loc').innerText = `${casaSel.citta} • ${casaSel.metratura} mq`;
+            
+            const btnVT = document.getElementById('btn-vt');
+            if(casaSel.virtual_tour) { btnVT.style.display = 'flex'; btnVT.href = casaSel.virtual_tour; } 
+            else { btnVT.style.display = 'none'; }
+
+            const btnTabMutuo = document.getElementById('btn-tab-mutuo');
+            if(casaSel.tipo_contratto === 'affitto') { btnTabMutuo.style.display = 'none'; } 
+            else { btnTabMutuo.style.display = 'block'; ricalcolaMutuoDettaglio(); }
+
+            const isC = casaSel.is_certificato;
+            const iconHTML = isC ? '<i class="fas fa-check-circle" style="color:var(--accent);"></i>' : '<i class="fas fa-circle-notch fa-spin" style="color:var(--gray);"></i>';
+            document.getElementById('lista-doc').innerHTML = `
+                <div style="display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #e2e8f0; font-size:13px; font-weight:600; color:var(--dark);">${iconHTML} Visura Catastale</div>
+                <div style="display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #e2e8f0; font-size:13px; font-weight:600; color:var(--dark);">${iconHTML} Conformità Planimetrica</div>
+                <div style="display:flex; align-items:center; gap:10px; padding:10px 0; font-size:13px; font-weight:600; color:var(--dark);">${iconHTML} Attestato APE</div>`;
+            
+            switchTab('desc'); // Forza apertura primo tab
+            document.getElementById('det-modal').style.display = 'flex';
+        }
+
+        function renderSlider() {
+            const container = document.getElementById('slider-container');
+            if(slideUrls.length === 1) { container.innerHTML = `<img src="${slideUrls[0]}" class="slider-img active">`; } 
+            else {
+                let html = slideUrls.map((url, i) => `<img src="${url}" class="slider-img ${i === currentSlide ? 'active' : ''}">`).join('');
+                html += `<button class="slider-btn left" onclick="changeSlide(-1)"><i class="fas fa-chevron-left"></i></button>
+                         <button class="slider-btn right" onclick="changeSlide(1)"><i class="fas fa-chevron-right"></i></button>
+                         <div class="slider-counter">${currentSlide + 1} / ${slideUrls.length}</div>`;
+                container.innerHTML = html;
+            }
+        }
+        function changeSlide(dir) {
+            currentSlide += dir;
+            if(currentSlide < 0) currentSlide = slideUrls.length - 1;
+            if(currentSlide >= slideUrls.length) currentSlide = 0;
+            renderSlider();
+        }
+
+        function ricalcolaMutuoDettaglio() {
+            if(!casaSel) return;
+            const p = casaSel.prezzo;
+            const ant = parseInt(document.getElementById('det-mut-ant').value) / 100;
+            const anni = parseInt(document.getElementById('det-mut-anni').value);
+            const rata = Math.round((p - (p * ant)) * (0.035 / 12 / (1 - Math.pow(1 + 0.035 / 12, -anni*12))));
+            document.getElementById('det-mut-res').innerText = `€ ${new Intl.NumberFormat('it-IT').format(rata)}`;
+        }
+
+        function apriChat() { if(!utente) return showToast("Accedi per chattare", "error"); document.getElementById('chat-modal').style.display='flex'; caricaMsgs(); }
+        async function caricaMsgs() {
+            const { data } = await supabaseClient.from('messaggi').select('*').eq('immobile_id', casaSel.id).order('id');
+            document.getElementById('box-msg').innerHTML = (data || []).map(m => `<div style="padding:10px 15px; border-radius:15px; max-width:85%; font-size:13px; align-self:${m.mittente===utente.email?'flex-end':'flex-start'}; background:${m.mittente===utente.email?'var(--secondary-dark)':'white'}; color:${m.mittente===utente.email?'white':'black'}; border:1px solid #e2e8f0;">${m.testo}</div>`).join('');
+        }
+        async function inviaMsg() {
+            const i = document.getElementById('in-msg'); if(!i.value.trim()) return;
+            await supabaseClient.from('messaggi').insert([{ immobile_id: casaSel.id, mittente: utente.email, testo: i.value }]);
+            i.value = ''; caricaMsgs();
+        }
+
+        function apriAgenda() {
+            if(!utente) return showToast("Accedi per prenotare", "error");
+            const sel = document.getElementById('ag-data'); sel.innerHTML = "";
+            for(let i=1; i<=7; i++) {
+                let d = new Date(); d.setDate(d.getDate() + i);
+                if(d.getDay() !== 0) { let o = document.createElement("option"); o.value = d.toISOString().split('T')[0]; o.text = d.toLocaleDateString('it-IT', {weekday:'long', day:'numeric', month:'short'}); sel.add(o); }
+            }
+            document.getElementById('agenda-modal').style.display='flex';
+        }
+        async function confermaAg() {
+            await supabaseClient.from('appuntamenti').insert([{ immobile_id: casaSel.id, data_visita: document.getElementById('ag-data').value, orario: document.getElementById('ag-ora').value, email_utente: utente.email }]);
+            document.getElementById('agenda-modal').style.display='none'; showToast("Visita Prenotata!");
+        }
+
+        checkUser(); caricaDati();
+    </script>
+</body>
+</html>
